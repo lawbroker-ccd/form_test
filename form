@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>問卷表單</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@300;400;500;600&display=swap');
+
+    :root {
+      --bg:        #0e0e0e;
+      --surface:   #161616;
+      --surface2:  #1e1e1e;
+      --border:    #2a2a2a;
+      --accent:    #c9a96e;
+      --accent-dim:#a07c45;
+      --text:      #e8e4dc;
+      --muted:     #7a7570;
+      --danger:    #c96e6e;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Noto Serif TC', 'PingFang TC', 'Microsoft JhengHei', serif;
+      min-height: 100vh;
+      padding: 0 0 80px;
+    }
+
+    /* ── 頂部裝飾線 ── */
+    .top-bar {
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0;
+      animation: fadeIn 1s 0.2s forwards;
+    }
+
+    /* ── Header ── */
+    header {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 60px 24px 40px;
+      opacity: 0;
+      animation: slideUp 0.8s 0.4s forwards;
+    }
+
+    .header-label {
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    header h1 {
+      font-size: clamp(22px, 4vw, 32px);
+      font-weight: 300;
+      letter-spacing: 0.05em;
+      color: var(--text);
+      line-height: 1.4;
+    }
+
+    header p {
+      margin-top: 12px;
+      font-size: 15px;
+      color: #a09a92;
+      letter-spacing: 0.04em;
+      line-height: 1.9;
+    }
+
+    /* ── 進度列 ── */
+    .progress-wrap {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 0 24px 48px;
+      opacity: 0;
+      animation: slideUp 0.8s 0.6s forwards;
+    }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .progress-label {
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .progress-count {
+      font-size: 22px;
+      font-weight: 300;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+    }
+
+    .progress-count span { color: var(--muted); font-size: 14px; }
+
+    .progress-track {
+      height: 2px;
+      background: var(--border);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent-dim), var(--accent));
+      transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .progress-steps {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+    }
+
+    .step-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--border);
+      transition: background 0.4s;
+    }
+
+    .step-dot.active { background: var(--accent); }
+
+    /* ── 分隔線 ── */
+    .divider {
+      max-width: 760px;
+      margin: 0 auto 48px;
+      padding: 0 24px;
+      opacity: 0;
+      animation: fadeIn 0.8s 0.7s forwards;
+    }
+
+    .divider hr {
+      border: none;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── 區塊 ── */
+    .section {
+      max-width: 760px;
+      margin: 0 auto 32px;
+      padding: 0 24px;
+      opacity: 0;
+    }
+
+    .section.visible {
+      animation: slideUp 0.7s forwards;
+    }
+
+    .section-inner {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 36px 40px;
+      position: relative;
+      transition: border-color 0.3s;
+    }
+
+    .section-inner:hover { border-color: #3a3a3a; }
+
+    .section-inner::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 2px;
+      background: var(--border);
+      transition: background 0.4s;
+    }
+
+    .section-inner.focused::before { background: var(--accent); }
+
+    .section-number {
+      font-size: 11px;
+      letter-spacing: 0.3em;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .section-hint {
+      font-size: 14px;
+      color: #9a9490;
+      letter-spacing: 0.03em;
+      margin-bottom: 24px;
+      line-height: 1.8;
+    }
+
+    /* ── 輸入元件 ── */
+    textarea,
+    input[type="text"],
+    select {
+      width: 100%;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      padding: 14px 16px;
+      outline: none;
+      transition: border-color 0.3s, background 0.3s;
+      resize: none;
+      -webkit-appearance: none;
+    }
+
+    textarea { min-height: 120px; line-height: 1.8; }
+
+    textarea:focus,
+    input[type="text"]:focus,
+    select:focus {
+      border-color: var(--accent);
+      background: #1a1a1a;
+    }
+
+    textarea::placeholder,
+    input::placeholder { color: var(--muted); }
+
+    /* ── Radio 群組 ── */
+    .radio-group { display: flex; flex-direction: column; gap: 10px; }
+
+    .radio-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      transition: border-color 0.25s, background 0.25s;
+      user-select: none;
+    }
+
+    .radio-item:hover { border-color: #444; background: #1c1c1c; }
+
+    .radio-item input[type="radio"] { display: none; }
+
+    .radio-mark {
+      width: 16px; height: 16px;
+      border: 1px solid var(--muted);
+      border-radius: 50%;
+      flex-shrink: 0;
+      position: relative;
+      transition: border-color 0.25s;
+    }
+
+    .radio-mark::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border-radius: 50%;
+      background: var(--accent);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .radio-item input:checked ~ .radio-mark { border-color: var(--accent); }
+    .radio-item input:checked ~ .radio-mark::after { opacity: 1; }
+    .radio-item input:checked ~ .radio-label { color: var(--text); }
+
+    .radio-label { font-size: 15px; color: #9a9490; letter-spacing: 0.04em; transition: color 0.2s; }
+
+    /* ── Checkbox 群組 ── */
+    .checkbox-group { display: flex; flex-direction: column; gap: 10px; }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      padding: 10px 14px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      transition: border-color 0.25s, background 0.25s;
+      user-select: none;
+    }
+
+    .check-item:hover { border-color: #444; background: #1c1c1c; }
+    .check-item input[type="checkbox"] { display: none; }
+
+    .check-mark {
+      width: 16px; height: 16px;
+      border: 1px solid var(--muted);
+      flex-shrink: 0;
+      position: relative;
+      transition: border-color 0.25s, background 0.25s;
+    }
+
+    .check-mark::after {
+      content: '✓';
+      position: absolute;
+      inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+      color: var(--bg);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .check-item input:checked ~ .check-mark {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .check-item input:checked ~ .check-mark::after { opacity: 1; }
+    .check-item input:checked ~ .check-label { color: var(--text); }
+    .check-label { font-size: 15px; color: #9a9490; letter-spacing: 0.04em; transition: color 0.2s; }
+
+    /* ── 送出區域 ── */
+    .submit-wrap {
+      max-width: 760px;
+      margin: 16px auto 0;
+      padding: 0 24px;
+      opacity: 0;
+      animation: slideUp 0.7s 1.4s forwards;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 18px;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: inherit;
+      font-size: 13px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: color 0.4s;
+    }
+
+    .submit-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--accent);
+      transform: translateX(-100%);
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 0;
+    }
+
+    .submit-btn:hover { color: var(--bg); }
+    .submit-btn:hover::before { transform: translateX(0); }
+    .submit-btn span { position: relative; z-index: 1; }
+
+    .submit-btn:disabled {
+      border-color: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+    .submit-btn:disabled::before { display: none; }
+
+    /* ── 成功訊息 ── */
+    .success-msg {
+      display: none;
+      text-align: center;
+      padding: 48px 24px;
+      opacity: 0;
+      animation: fadeIn 0.6s forwards;
+    }
+
+    .success-msg.show { display: block; }
+
+    .success-icon {
+      font-size: 36px;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .success-msg h2 {
+      font-weight: 300;
+      font-size: 20px;
+      letter-spacing: 0.08em;
+      color: var(--text);
+      margin-bottom: 8px;
+    }
+
+    .success-msg p { font-size: 13px; color: var(--muted); letter-spacing: 0.04em; }
+
+    /* ── footer ── */
+    footer {
+      max-width: 760px;
+      margin: 48px auto 0;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      opacity: 0;
+      animation: fadeIn 0.8s 1.6s forwards;
+    }
+
+    footer hr { flex: 1; border: none; border-top: 1px solid var(--border); }
+    footer span { font-size: 11px; color: #333; letter-spacing: 0.15em; }
+
+    /* ── Animations ── */
+    @keyframes fadeIn {
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── 錯誤提示 ── */
+    .field-error {
+      font-size: 12px;
+      color: var(--danger);
+      letter-spacing: 0.05em;
+      margin-top: 8px;
+      display: none;
+    }
+
+    .field-error.show { display: block; }
+
+    /* ── 送出狀態 ── */
+    .sending-indicator {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.1em;
+      text-align: center;
+      margin-top: 12px;
+      min-height: 18px;
+    }
+
+    @media (max-width: 600px) {
+      .section-inner { padding: 28px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="top-bar"></div>
+
+<header>
+  <div class="header-label">問卷調查 ／ Survey Form</div>
+  <h1>感謝您撥冗填寫<br>本次意見回饋表單</h1>
+  <p>請依序完成以下五個問題，您的意見對我們十分重要。<br>所有資料將妥善保存，僅供內部參考使用。</p>
+</header>
+
+<!-- 進度列 -->
+<div class="progress-wrap">
+  <div class="progress-header">
+    <span class="progress-label">填寫進度</span>
+    <span class="progress-count" id="progressCount">0 <span>/ 5</span></span>
+  </div>
+  <div class="progress-track">
+    <div class="progress-fill" id="progressFill"></div>
+  </div>
+  <div class="progress-steps">
+    <div class="step-dot" id="dot-1"></div>
+    <div class="step-dot" id="dot-2"></div>
+    <div class="step-dot" id="dot-3"></div>
+    <div class="step-dot" id="dot-4"></div>
+    <div class="step-dot" id="dot-5"></div>
+  </div>
+</div>
+
+<div class="divider"><hr></div>
+
+<!-- ── 問題 1 ── -->
+<div class="section" id="sec1">
+  <div class="section-inner" id="inner1">
+    <div class="section-number">01 ／ 05</div>
+    <div class="section-title">請問您的姓名為何？</div>
+    <div class="section-hint">請填寫您的真實姓名，以利後續聯繫確認。</div>
+    <input type="text" id="q1" placeholder="請輸入姓名…" autocomplete="off" />
+    <div class="field-error" id="err1">此欄位為必填項目</div>
+  </div>
+</div>
+
+<!-- ── 問題 2 ── -->
+<div class="section" id="sec2">
+  <div class="section-inner" id="inner2">
+    <div class="section-number">02 ／ 05</div>
+    <div class="section-title">您從何處得知本次活動？</div>
+    <div class="section-hint">請選擇最符合您情況的選項，可複選。</div>
+    <div class="checkbox-group">
+      <label class="check-item">
+        <input type="checkbox" name="q2" value="社群媒體" />
+        <span class="check-mark"></span>
+        <span class="check-label">社群媒體（Facebook、Instagram 等）</span>
+      </label>
+      <label class="check-item">
+        <input type="checkbox" name="q2" value="親友推薦" />
+        <span class="check-mark"></span>
+        <span class="check-label">親友推薦</span>
+      </label>
+      <label class="check-item">
+        <input type="checkbox" name="q2" value="官方網站" />
+        <span class="check-mark"></span>
+        <span class="check-label">官方網站或電子報</span>
+      </label>
+      <label class="check-item">
+        <input type="checkbox" name="q2" value="其他" />
+        <span class="check-mark"></span>
+        <span class="check-label">其他管道</span>
+      </label>
+    </div>
+    <div class="field-error" id="err2">請至少選擇一個選項</div>
+  </div>
+</div>
+
+<!-- ── 問題 3 ── -->
+<div class="section" id="sec3">
+  <div class="section-inner" id="inner3">
+    <div class="section-number">03 ／ 05</div>
+    <div class="section-title">您對本次活動的整體滿意度為何？</div>
+    <div class="section-hint">請依您的實際感受選擇最符合的評價。</div>
+    <div class="radio-group">
+      <label class="radio-item">
+        <input type="radio" name="q3" value="非常滿意" />
+        <span class="radio-mark"></span>
+        <span class="radio-label">非常滿意</span>
+      </label>
+      <label class="radio-item">
+        <input type="radio" name="q3" value="滿意" />
+        <span class="radio-mark"></span>
+        <span class="radio-label">滿意</span>
+      </label>
+      <label class="radio-item">
+        <input type="radio" name="q3" value="普通" />
+        <span class="radio-mark"></span>
+        <span class="radio-label">普通</span>
+      </label>
+      <label class="radio-item">
+        <input type="radio" name="q3" value="不滿意" />
+        <span class="radio-mark"></span>
+        <span class="radio-label">不滿意</span>
+      </label>
+    </div>
+    <div class="field-error" id="err3">請選擇一個選項</div>
+  </div>
+</div>
+
+<!-- ── 問題 4 ── -->
+<div class="section" id="sec4">
+  <div class="section-inner" id="inner4">
+    <div class="section-number">04 ／ 05</div>
+    <div class="section-title">您最希望我們在哪個面向進行改善？</div>
+    <div class="section-hint">請從下拉選單中選擇您認為最需要優先改善的項目。</div>
+    <select id="q4">
+      <option value="" disabled selected>— 請選擇 —</option>
+      <option value="活動內容規劃">活動內容規劃</option>
+      <option value="場地與環境">場地與環境</option>
+      <option value="時間安排">時間安排</option>
+      <option value="服務人員態度">服務人員態度</option>
+      <option value="報名流程">報名流程</option>
+    </select>
+    <div class="field-error" id="err4">請選擇一個項目</div>
+  </div>
+</div>
+
+<!-- ── 問題 5 ── -->
+<div class="section" id="sec5">
+  <div class="section-inner" id="inner5">
+    <div class="section-number">05 ／ 05</div>
+    <div class="section-title">其他建議或補充說明</div>
+    <div class="section-hint">若有任何建議或想補充說明的內容，歡迎在此自由填寫。</div>
+    <textarea id="q5" placeholder="請輸入您的建議…"></textarea>
+    <div class="field-error" id="err5">此欄位為必填項目</div>
+  </div>
+</div>
+
+<!-- 送出 -->
+<div class="submit-wrap" id="submitWrap">
+  <button class="submit-btn" id="submitBtn" onclick="handleSubmit()">
+    <span>送出回覆</span>
+  </button>
+  <div class="sending-indicator" id="sendingMsg"></div>
+</div>
+
+<!-- 成功 -->
+<div class="success-msg" id="successMsg">
+  <div class="success-icon">◆</div>
+  <h2>感謝您的回覆</h2>
+  <p>您的意見已成功送出，我們將盡快處理並與您聯繫。</p>
+</div>
+
+<footer>
+  <hr><span>© 2025 問卷表單</span><hr>
+</footer>
+
+<script>
+  // ── Google Apps Script Web App URL ──
+  // 請將下方字串替換為您的 Apps Script 部署網址
+  const GOOGLE_SCRIPT_URL = 'YOUR_GOOGLE_APPS_SCRIPT_URL_HERE';
+
+  // ── 欄位填寫狀態追蹤 ──
+  const filled = { q1: false, q2: false, q3: false, q4: false, q5: false };
+
+  function updateProgress() {
+    const count = Object.values(filled).filter(Boolean).length;
+    document.getElementById('progressCount').innerHTML = `${count} <span>/ 5</span>`;
+    document.getElementById('progressFill').style.width = `${(count / 5) * 100}%`;
+    for (let i = 1; i <= 5; i++) {
+      document.getElementById(`dot-${i}`).classList.toggle('active', i <= count);
+    }
+  }
+
+  function setFilled(key, val) {
+    if (filled[key] !== val) {
+      filled[key] = val;
+      updateProgress();
+    }
+  }
+
+  // ── q1 文字輸入 ──
+  document.getElementById('q1').addEventListener('input', function () {
+    setFilled('q1', this.value.trim().length > 0);
+    document.getElementById('inner1').classList.toggle('focused', this === document.activeElement);
+  });
+  document.getElementById('q1').addEventListener('focus', () => document.getElementById('inner1').classList.add('focused'));
+  document.getElementById('q1').addEventListener('blur',  () => document.getElementById('inner1').classList.remove('focused'));
+
+  // ── q2 Checkbox ──
+  document.querySelectorAll('input[name="q2"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const any = [...document.querySelectorAll('input[name="q2"]')].some(c => c.checked);
+      setFilled('q2', any);
+    });
+  });
+
+  // ── q3 Radio ──
+  document.querySelectorAll('input[name="q3"]').forEach(r => {
+    r.addEventListener('change', () => setFilled('q3', true));
+  });
+
+  // ── q4 Select ──
+  document.getElementById('q4').addEventListener('change', function () {
+    setFilled('q4', this.value !== '');
+    document.getElementById('inner4').classList.toggle('focused', true);
+    setTimeout(() => document.getElementById('inner4').classList.remove('focused'), 600);
+  });
+
+  // ── q5 Textarea ──
+  document.getElementById('q5').addEventListener('input', function () {
+    setFilled('q5', this.value.trim().length > 0);
+  });
+  document.getElementById('q5').addEventListener('focus', () => document.getElementById('inner5').classList.add('focused'));
+  document.getElementById('q5').addEventListener('blur',  () => document.getElementById('inner5').classList.remove('focused'));
+
+  // ── Intersection Observer：區塊滑入動畫 ──
+  const sections = document.querySelectorAll('.section');
+  const delays   = [0.8, 0.95, 1.1, 1.25, 1.4];
+
+  sections.forEach((sec, i) => {
+    sec.style.animationDelay = delays[i] + 's';
+    sec.classList.add('visible');
+  });
+
+  // ── 驗證 ──
+  function validate() {
+    let ok = true;
+    const show = (id, cond) => {
+      document.getElementById(id).classList.toggle('show', !cond);
+      if (!cond) ok = false;
+    };
+    show('err1', document.getElementById('q1').value.trim());
+    show('err2', [...document.querySelectorAll('input[name="q2"]')].some(c => c.checked));
+    show('err3', document.querySelector('input[name="q3"]:checked'));
+    show('err4', document.getElementById('q4').value);
+    show('err5', document.getElementById('q5').value.trim());
+    return ok;
+  }
+
+  // ── 送出 ──
+  async function handleSubmit() {
+    if (!validate()) return;
+
+    const btn = document.getElementById('submitBtn');
+    const msg = document.getElementById('sendingMsg');
+    btn.disabled = true;
+    msg.textContent = '送出中，請稍候…';
+
+    const q2Vals = [...document.querySelectorAll('input[name="q2"]:checked')].map(c => c.value).join('、');
+    const q3Val  = document.querySelector('input[name="q3"]:checked')?.value || '';
+
+    const payload = {
+      q1: document.getElementById('q1').value.trim(),
+      q2: q2Vals,
+      q3: q3Val,
+      q4: document.getElementById('q4').value,
+      q5: document.getElementById('q5').value.trim(),
+    };
+
+    try {
+      await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      // no-cors 模式下無法讀取回應，視為成功
+      showSuccess();
+    } catch (e) {
+      msg.textContent = '送出失敗，請確認網路連線後再試。';
+      btn.disabled = false;
+    }
+  }
+
+  function showSuccess() {
+    document.getElementById('submitWrap').style.display = 'none';
+    document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+    const sm = document.getElementById('successMsg');
+    sm.classList.add('show');
+  }
+</script>
+</body>
+</html>
