@@ -14,8 +14,8 @@
       --border:    #2a2a2a;
       --accent:    #c9a96e;
       --accent-dim:#a07c45;
-      --text:      #e8e4dc;
-      --muted:     #7a7570;
+      --text:      #f4e9d2;
+      --muted:     #e0cebc;
       --danger:    #c96e6e;
     }
 
@@ -67,7 +67,7 @@
     header p {
       margin-top: 12px;
       font-size: 15px;
-      color: #a09a92;
+      color: #dcd6cf;
       letter-spacing: 0.04em;
       line-height: 1.9;
     }
@@ -199,7 +199,7 @@
 
     .section-hint {
       font-size: 14px;
-      color: #9a9490;
+      color: #e9e4e0;
       letter-spacing: 0.03em;
       margin-bottom: 24px;
       line-height: 1.8;
@@ -277,7 +277,7 @@
     .radio-item input:checked ~ .radio-mark::after { opacity: 1; }
     .radio-item input:checked ~ .radio-label { color: var(--text); }
 
-    .radio-label { font-size: 15px; color: #9a9490; letter-spacing: 0.04em; transition: color 0.2s; }
+    .radio-label { font-size: 15px; color: #e3dfdc; letter-spacing: 0.04em; transition: color 0.2s; }
 
     /* ── Checkbox 群組 ── */
     .checkbox-group { display: flex; flex-direction: column; gap: 10px; }
@@ -323,7 +323,7 @@
 
     .check-item input:checked ~ .check-mark::after { opacity: 1; }
     .check-item input:checked ~ .check-label { color: var(--text); }
-    .check-label { font-size: 15px; color: #9a9490; letter-spacing: 0.04em; transition: color 0.2s; }
+    .check-label { font-size: 15px; color: #e3dfdc; letter-spacing: 0.04em; transition: color 0.2s; }
 
     /* ── 送出區域 ── */
     .submit-wrap {
@@ -398,7 +398,24 @@
 
     .success-msg p { font-size: 13px; color: var(--muted); letter-spacing: 0.04em; }
 
-    /* ── footer ── */
+    .reset-btn {
+      margin-top: 28px;
+      padding: 13px 36px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.3s, color 0.3s;
+    }
+
+    .reset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
     footer {
       max-width: 760px;
       margin: 48px auto 0;
@@ -411,7 +428,7 @@
     }
 
     footer hr { flex: 1; border: none; border-top: 1px solid var(--border); }
-    footer span { font-size: 11px; color: #333; letter-spacing: 0.15em; }
+    footer span { font-size: 11px; color: #a3a3a3; letter-spacing: 0.15em; }
 
     /* ── Animations ── */
     @keyframes fadeIn {
@@ -596,10 +613,11 @@
   <div class="success-icon">◆</div>
   <h2>感謝您的回覆</h2>
   <p>您的意見已成功送出，我們將盡快處理並與您聯繫。</p>
+  <button class="reset-btn" onclick="resetForm()">再次填寫</button>
 </div>
 
 <footer>
-  <hr><span>© 2025 問卷表單</span><hr>
+  <hr><span>© 2026 問卷表單測試</span><hr>
 </footer>
 
 <script>
@@ -692,7 +710,7 @@
     const btn = document.getElementById('submitBtn');
     const msg = document.getElementById('sendingMsg');
     btn.disabled = true;
-    msg.textContent = '送出中，請稍候…';
+    msg.textContent = '送出中…';
 
     const q2Vals = [...document.querySelectorAll('input[name="q2"]:checked')].map(c => c.value).join('、');
     const q3Val  = document.querySelector('input[name="q3"]:checked')?.value || '';
@@ -705,6 +723,9 @@
       q5: document.getElementById('q5').value.trim(),
     };
 
+    // 1 秒後直接顯示成功，fetch 在背景繼續執行
+    const timer = setTimeout(() => showSuccess(), 1000);
+
     try {
       await fetch(GOOGLE_SCRIPT_URL, {
         method: 'POST',
@@ -712,9 +733,10 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      // no-cors 模式下無法讀取回應，視為成功
+      clearTimeout(timer);
       showSuccess();
     } catch (e) {
+      clearTimeout(timer);
       msg.textContent = '送出失敗，請確認網路連線後再試。';
       btn.disabled = false;
     }
@@ -723,8 +745,38 @@
   function showSuccess() {
     document.getElementById('submitWrap').style.display = 'none';
     document.querySelectorAll('.section').forEach(s => s.style.display = 'none');
+    document.getElementById('progressWrap') && (document.getElementById('progressWrap').style.display = 'none');
     const sm = document.getElementById('successMsg');
     sm.classList.add('show');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function resetForm() {
+    // 清空所有欄位
+    document.getElementById('q1').value = '';
+    document.querySelectorAll('input[name="q2"]').forEach(c => c.checked = false);
+    document.querySelectorAll('input[name="q3"]').forEach(r => r.checked = false);
+    document.getElementById('q4').value = '';
+    document.getElementById('q5').value = '';
+
+    // 清除錯誤訊息
+    ['err1','err2','err3','err4','err5'].forEach(id => document.getElementById(id).classList.remove('show'));
+
+    // 重設進度
+    Object.keys(filled).forEach(k => filled[k] = false);
+    updateProgress();
+
+    // 恢復送出按鈕
+    const btn = document.getElementById('submitBtn');
+    btn.disabled = false;
+    document.getElementById('sendingMsg').textContent = '';
+
+    // 顯示表單，隱藏成功畫面
+    document.getElementById('successMsg').classList.remove('show');
+    document.querySelectorAll('.section').forEach(s => s.style.display = '');
+    document.getElementById('submitWrap').style.display = '';
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 </script>
 </body>
